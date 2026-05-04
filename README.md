@@ -11,65 +11,97 @@
 
 [![DOI](https://zenodo.org/badge/58516043.svg)](https://zenodo.org/badge/latestdoi/58516043)
 
-This is a suite for numerically solving differential equations written in Julia
-and available for use in Julia, Python, and R. The
-purpose of this package is to supply efficient Julia implementations of solvers
-for various differential equations. Equations within the realm of this package
-include:
+DifferentialEquations.jl is a lightweight entry point for numerically solving
+ordinary differential equations (ODEs) in Julia. This package re-exports:
 
-- Discrete equations (function maps, discrete stochastic (Gillespie/Markov)
-  simulations)
-- Ordinary differential equations (ODEs)
-- Split and Partitioned ODEs (Symplectic integrators, IMEX Methods)
-- Stochastic ordinary differential equations (SODEs or SDEs)
-- Stochastic differential-algebraic equations (SDAEs)
-- Random differential equations (RODEs or RDEs)
-- Differential algebraic equations (DAEs)
-- Delay differential equations (DDEs)
-- Neutral, retarded, and algebraic delay differential equations (NDDEs, RDDEs, and DDAEs)
-- Stochastic delay differential equations (SDDEs)
-- Experimental support for stochastic neutral, retarded, and algebraic delay differential equations (SNDDEs, SRDDEs, and SDDAEs)
-- Mixed discrete and continuous equations (Hybrid Equations, Jump Diffusions)
-- (Stochastic) partial differential equations ((S)PDEs) (with both finite
-  difference and finite element methods)
+- [**SciMLBase.jl**](https://github.com/SciML/SciMLBase.jl): The core interface
+  definitions, problem types (`ODEProblem`, etc.), solution types, and common
+  utility functions for the SciML ecosystem.
+- [**OrdinaryDiffEq.jl**](https://github.com/SciML/OrdinaryDiffEq.jl): A comprehensive
+  library of ODE solvers, including Runge-Kutta methods, linear multistep methods,
+  Rosenbrock methods, and other specialized integrators for non-stiff, stiff,
+  and partitioned ODEs.
+
+## Equations Solved Out-of-the-Box
+
+With `using DifferentialEquations`, you can directly solve:
+
+- **Ordinary differential equations (ODEs)** - including:
+  - Non-stiff ODEs (Tsit5, Vern, DP5, etc.)
+  - Stiff ODEs and DAEs (Rodas, Rosenbrock, SDIRK methods)
+  - Split and Partitioned ODEs (Symplectic integrators, IMEX Methods)
+  - Dynamical ODEs (second-order ODEs, Hamiltonian systems)
+
+## SciML Ecosystem: Extended Capabilities
+
+The SciML ecosystem provides solvers for many other equation types. These require
+installing and loading the corresponding sub-package:
+
+| Equation Type               | Required Package          |
+|-----------------------------|---------------------------|
+| Stochastic ODEs (SDEs)     | `StochasticDiffEq.jl`    |
+| Delay Differential Equations (DDEs) | `DelayDiffEq.jl`    |
+| Differential Algebraic Equations (DAEs) | `OrdinaryDiffEq.jl` (partial) / `Sundials.jl` |
+| Stochastic Delay DEs (SDDEs) | `StochasticDelayDiffEq.jl` |
+| Jump Equations / Gillespie | `JumpProcesses.jl`       |
+| Partial Differential Equations | `MethodOfLines.jl`, `FEniCS.jl`, etc. |
+
+To use these extended capabilities, install and load the specific package:
+```julia
+using Pkg
+Pkg.add("StochasticDiffEq")  # for SDEs
+using StochasticDiffEq
+```
   
-The well-optimized DifferentialEquations solvers benchmark as some of the fastest
-implementations of classic algorithms. It also includes algorithms from recent
-research which routinely outperform the "standard" C/Fortran methods, and algorithms
-optimized for high-precision and HPC applications. Simultaneously, it wraps
-the classic C/Fortran methods, making it easy to switch over to them whenever
-necessary. Solving differential equations with different methods from
-different languages and packages can be done by changing one line of code,
-allowing for easy benchmarking to ensure you are using the fastest method possible.
+The OrdinaryDiffEq.jl solvers included in this package are well-optimized and
+benchmark as some of the fastest implementations of classic ODE algorithms. They
+include algorithms from recent research which routinely outperform "standard"
+C/Fortran methods, as well as algorithms optimized for high-precision and HPC
+applications. Through the SciML common interface, you can easily swap to other
+solver packages by changing only the algorithm choice.
 
-DifferentialEquations.jl integrates with the Julia package sphere with:
+## Built-in Features (Out-of-the-Box)
 
-- GPU acceleration through [CUDA.jl](https://cuda.juliagpu.org/stable/) and [DiffEqGPU.jl](https://docs.sciml.ai/DiffEqGPU/dev/)
-- Automated sparsity detection with [Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl)
-- Automatic Jacobian coloring with [SparseDiffTools.jl](https://docs.sciml.ai/SparseDiffTools/stable/), allowing for fast solutions
-  to problems with sparse or structured (Tridiagonal, Banded, BlockBanded, etc.) Jacobians
-- Allowing the specification of linear solvers for maximal efficiency with [LinearSolve.jl](https://docs.sciml.ai/LinearSolve/stable/)
-- Progress meter integration with the Visual Studio Code IDE for estimated time to solution
-- Automatic plotting of time series and phase plots
-- Built-in interpolations
-- Wraps for common C/Fortran methods like Sundials and Hairer's radau
-- Arbitrary precision with BigFloats and Arbfloats
-- Arbitrary array types, allowing the definition of differential equations on
-  matrices and distributed arrays
-- Unit checked arithmetic with Unitful
+The following features are available directly with `using DifferentialEquations`:
 
-Additionally, DifferentialEquations.jl comes with built-in analysis features, including:
+- **Comprehensive ODE solver suite**: Runge-Kutta methods (Tsit5, Vern, DP5, etc.),
+  linear multistep methods, Rosenbrock methods (Rodas, Rosenbrock), SDIRK methods
+  for stiff problems, symplectic integrators, and IMEX methods
+- **Flexible linear solver interface** through [LinearSolve.jl](https://docs.sciml.ai/LinearSolve/stable/)
+- **Callback infrastructure**: `ContinuousCallback`, `DiscreteCallback`, `CallbackSet`
+  from SciMLBase for building custom event handling logic
+- **Dense output and interpolation**: Automatic high-order interpolants for
+  continuous solution output
+- **Arbitrary precision**: Full support for `BigFloat`, `ArbFloat`, and other
+  arbitrary-precision number types
+- **Arbitrary array types**: Compatible with `StaticArray`, `SparseArray`,
+  `Matrix`, GPU arrays, and distributed arrays
+- **Unit support**: Compatible with `Unitful` for dimensionally-correct computations
+- **Progress monitoring**: Built-in progress meter integration
+- **Solution remaking**: `remake()` for efficiently modifying problem parameters
 
-- [Forward and Adjoint Sensitivity Analysis (Automatic Differentiation)](https://docs.sciml.ai/SciMLSensitivity/stable/) for fast gradient computations
-- [Parameter Estimation and Bayesian Analysis](https://docs.sciml.ai/Overview/stable/highlevels/inverse_problems/)
-- Neural differential equations with [DiffEqFlux.jl](https://docs.sciml.ai/DiffEqFlux/stable/)
-  for efficient scientific machine learning (scientific ML) and scientific AI.
-- Automatic distributed, multithreaded, and GPU [Parallel Ensemble Simulations](https://docs.sciml.ai/DiffEqDocs/stable/features/ensemble/)
-- [Global Sensitivity Analysis](https://docs.sciml.ai/GlobalSensitivity/stable/)
-- [Uncertainty Quantification](https://docs.sciml.ai/Overview/stable/highlevels/uncertainty_quantification/)
+## Optional Ecosystem Integrations (Requires Additional Packages)
 
-This gives a powerful mixture of speed and productivity features to help you
-solve and analyze your differential equations faster.
+The following features require installing and loading additional SciML ecosystem
+packages:
+
+| Feature | Required Package |
+|---------|------------------|
+| Pre-built callback library (`TerminateSteadyState`, `SavingCallback`, `ManifoldProjection`, `PeriodicCallback`, etc.) | `DiffEqCallbacks.jl` |
+| GPU acceleration (CUDA, AMDGPU, Metal) | `DiffEqGPU.jl` + respective GPU backend |
+| Automated sparsity detection | `Symbolics.jl` |
+| Automatic Jacobian coloring | `SparseDiffTools.jl` |
+| Automatic plotting | `DiffEqCallbacks.jl` + `Plots.jl` |
+| Forward/Adjoint Sensitivity Analysis (AD) | `SciMLSensitivity.jl` |
+| Parameter Estimation & Bayesian Analysis | `SciMLSensitivity.jl`, `Turing.jl` |
+| Neural Differential Equations | `DiffEqFlux.jl`, `Lux.jl` |
+| Global Sensitivity Analysis | `GlobalSensitivity.jl` |
+| Uncertainty Quantification | SciML ecosystem packages |
+| Ensemble Simulations (distributed/multithreaded/GPU) | `DiffEqGPU.jl` (for GPU) |
+
+This design gives you a powerful mixture of speed and productivity: start quickly
+with DifferentialEquations.jl for ODE problems, then add specialized packages as
+needed for more advanced workflows.
 
 For information on using the package,
 [see the stable documentation](https://docs.sciml.ai/DiffEqDocs/stable/). Use the
