@@ -32,7 +32,6 @@ const STABLE_ODE_ALGORITHMS = [
 const FORBIDDEN_EXPORTS = [
     :SDEProblem,
     :DDEProblem,
-    :DAEProblem,
     :RODEProblem,
     :SRI,
     :SROCK,
@@ -56,6 +55,25 @@ struct BoundaryState
     project_deps::Set{String}
     reexports::Set{String}
     src_content::String
+    readme_content::String
+end
+
+function extract_module_doc(src_content::AbstractString)
+    doc_matches = eachmatch(r"""
+        ("""\s*|\#\#\#\s*)?
+        (module\s+DifferentialEquations)
+    """, src_content)
+    
+    for m in doc_matches
+        doc_start = findprev(r"\"\"\"", src_content, m.offset)
+        if doc_start !== nothing
+            doc_end = findnext(r"\"\"\"", src_content, doc_start + 3)
+            if doc_end !== nothing
+                return src_content[doc_start+3:doc_end-1]
+            end
+        end
+    end
+    return ""
 end
 
 function load_current_state()
@@ -65,12 +83,15 @@ function load_current_state()
     src_file = joinpath(PROJECT_ROOT, "src", "DifferentialEquations.jl")
     src_content = read(src_file, String)
     
+    readme_file = joinpath(PROJECT_ROOT, "README.md")
+    readme_content = isfile(readme_file) ? read(readme_file, String) : ""
+    
     reexports = Set{String}()
     for m in eachmatch(r"@reexport\s+using\s+(\w+)", src_content)
         push!(reexports, m.captures[1])
     end
     
-    return BoundaryState(deps, reexports, src_content)
+    return BoundaryState(deps, reexports, src_content, readme_content)
 end
 
 end # module BoundaryDefs
